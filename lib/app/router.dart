@@ -4,20 +4,17 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 import '../features/holdings/presentation/portfolio_screen.dart';
 import '../features/market/presentation/market_screen.dart';
-import '../features/orders/presentation/orders_screen.dart';
+import '../features/orders/presentation/confirmation/order_confirmation_screen.dart';
+import '../features/orders/presentation/history/orders_screen.dart';
+import '../features/orders/presentation/ticket/order_ticket_screen.dart';
+import '../features/trading/domain/order.dart';
 import '../features/watchlist/presentation/screens/watchlists_screen.dart';
 import '../shared/widgets/app_scaffold.dart';
+import 'routes.dart';
+
+export 'routes.dart';
 
 part 'router.g.dart';
-
-/// Route paths. Only stable identifiers (symbols, order ids) are passed in
-/// routes; screens look up live state themselves.
-abstract final class AppRoutes {
-  static const market = '/market';
-  static const watchlists = '/watchlists';
-  static const portfolio = '/portfolio';
-  static const orders = '/orders';
-}
 
 @Riverpod(keepAlive: true)
 GoRouter router(Ref ref) {
@@ -62,6 +59,21 @@ GoRouter router(Ref ref) {
             ],
           ),
         ],
+      ),
+      // Ticket and confirmation are pushed above the bottom navigation.
+      GoRoute(
+        path: AppRoutes.ticketPattern,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) => OrderTicketScreen(
+          symbol: state.pathParameters['symbol']!,
+          initialSide: OrderSide.fromName(state.uri.queryParameters['side']),
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.confirmationPattern,
+        parentNavigatorKey: rootKey,
+        builder: (context, state) =>
+            OrderConfirmationScreen(orderId: state.pathParameters['orderId']!),
       ),
     ],
   );

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../app/routes.dart';
 
 import '../../../core/constants/stock_catalogue.dart';
 import '../../../shared/widgets/simulated_badge.dart';
@@ -42,7 +45,11 @@ class MarketScreen extends StatelessWidget {
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final stock = StockCatalogue.all[index];
-                return MarketRow(key: ValueKey(stock.symbol), stock: stock);
+                return MarketRow(
+                  key: ValueKey(stock.symbol),
+                  stock: stock,
+                  onTap: () => context.push(AppRoutes.ticket(stock.symbol)),
+                );
               },
             ),
           ),

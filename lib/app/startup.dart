@@ -6,6 +6,7 @@ import '../core/market/market_feed.dart';
 import '../core/storage/storage_keys.dart';
 import '../core/storage/storage_providers.dart';
 import '../core/utils/clock.dart';
+import '../features/trading/presentation/providers/portfolio_controller.dart';
 import '../features/watchlist/presentation/providers/watchlists_controller.dart';
 import '../shared/widgets/loading_view.dart';
 import 'theme/app_colors.dart';
@@ -41,6 +42,11 @@ class StartupGate extends ConsumerWidget {
         phase: ref.watch(watchlistsControllerProvider.select(_phaseOf)),
         retry: () => ref.invalidate(watchlistsControllerProvider),
         storageKey: StorageKeys.watchlists,
+      ),
+      _StartupStep(
+        phase: ref.watch(portfolioControllerProvider.select(_phaseOf)),
+        retry: () => ref.invalidate(portfolioControllerProvider),
+        storageKey: StorageKeys.portfolio,
       ),
     ];
 

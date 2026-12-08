@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/routes.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/errors/result.dart';
@@ -19,10 +22,7 @@ import '../widgets/watchlist_selector.dart';
 /// This screen watches watchlist structure only; quote ticks rebuild just the
 /// per-row quote cells.
 class WatchlistsScreen extends ConsumerWidget {
-  const WatchlistsScreen({super.key, this.onOpenTicket});
-
-  /// Opens the order ticket for a symbol (wired by the router).
-  final void Function(BuildContext context, String symbol)? onOpenTicket;
+  const WatchlistsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -59,7 +59,6 @@ class WatchlistsScreen extends ConsumerWidget {
         AsyncValue(hasValue: true) => _Body(
           state: state!,
           onCreate: () => _create(context, ref, state),
-          onOpenTicket: onOpenTicket,
         ),
         AsyncError(:final error) => ErrorView(
           message: 'Watchlists could not be loaded. $error',
@@ -107,15 +106,10 @@ class WatchlistsScreen extends ConsumerWidget {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({
-    required this.state,
-    required this.onCreate,
-    required this.onOpenTicket,
-  });
+  const _Body({required this.state, required this.onCreate});
 
   final WatchlistsState state;
   final VoidCallback onCreate;
-  final void Function(BuildContext context, String symbol)? onOpenTicket;
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +144,6 @@ class _Body extends StatelessWidget {
               : _SymbolList(
                   key: ValueKey('list-${selected.id}'),
                   list: selected,
-                  onOpenTicket: onOpenTicket,
                 ),
         ),
       ],
@@ -159,10 +152,9 @@ class _Body extends StatelessWidget {
 }
 
 class _SymbolList extends ConsumerWidget {
-  const _SymbolList({super.key, required this.list, this.onOpenTicket});
+  const _SymbolList({super.key, required this.list});
 
   final Watchlist list;
-  final void Function(BuildContext context, String symbol)? onOpenTicket;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -217,9 +209,7 @@ class _SymbolList extends ConsumerWidget {
                     WatchlistRow(
                       symbol: symbol,
                       index: index,
-                      onTap: onOpenTicket == null
-                          ? null
-                          : () => onOpenTicket!(context, symbol),
+                      onTap: () => context.push(AppRoutes.ticket(symbol)),
                     ),
                     const Divider(height: 1),
                   ],
