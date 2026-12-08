@@ -8,6 +8,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../utils/clock.dart';
 import 'market_models.dart';
 import 'market_simulator.dart';
+import 'price_history.dart';
 
 part 'market_feed.g.dart';
 
@@ -50,6 +51,7 @@ class MarketFeed extends _$MarketFeed {
   Timer? _timer;
   late MarketSimulator _simulator;
   late Clock _clock;
+  late PriceHistory _history;
 
   int _windowUpdates = 0;
   int _windowBatches = 0;
@@ -59,6 +61,7 @@ class MarketFeed extends _$MarketFeed {
   QuoteMap build() {
     _clock = ref.watch(clockProvider);
     _simulator = MarketSimulator(random: ref.watch(marketRandomProvider));
+    _history = PriceHistory();
 
     // Changing speed reschedules the timer but keeps current prices.
     ref.listen(feedModeControllerProvider, (_, mode) => _schedule(mode));
@@ -67,7 +70,11 @@ class MarketFeed extends _$MarketFeed {
     // Stats are not published here: providers may not modify other providers
     // while they are being built.
     _schedule(ref.read(feedModeControllerProvider), publishStats: false);
-    return _simulator.initialQuotes(_clock.now());
+    final initial = _simulator.initialQuotes(_clock.now());
+    for (final quote in initial.values) {
+      _history.record(quote.symbol, quote.lastPrice);
+    }
+    return initial;
   }
 
   /// Whether the periodic timer is currently scheduled.
@@ -76,6 +83,13 @@ class MarketFeed extends _$MarketFeed {
   /// Latest quote for [symbol] at this instant, read synchronously. Order
   /// execution uses this at submit time rather than any value held by the UI.
   StockQuote? latestQuote(String symbol) => state[symbol];
+
+  /// This session's prices for [symbol], oldest first (at most the latest
+  /// [last]). History is recorded here, in the same step that publishes a
+  /// new quote, so charts never miss a tick. Widgets watch
+  /// `quoteProvider(symbol)` to know when to read it again.
+  List<Decimal> historyOf(String symbol, {int? last}) =>
+      _history.of(symbol, last: last);
 
   /// Applies one batch of ticks. Public so tests and the developer sheet can
   /// step the feed manually while it is paused.
@@ -86,12 +100,17 @@ class MarketFeed extends _$MarketFeed {
     final chosen = symbols?.toList() ?? _simulator.pickSymbols(effective);
     if (chosen.isEmpty) return;
     final now = _clock.now();
-    state = _simulator.tick(
+    final next = _simulator.tick(
       state,
       chosen,
       now,
       stepScalePercent: effective.stepScalePercent,
     );
+    for (final symbol in chosen) {
+      final quote = next[symbol];
+      if (quote != null) _history.record(symbol, quote.lastPrice);
+    }
+    state = next;
     _recordThroughput(chosen.length, now);
   }
 
@@ -101,6 +120,7 @@ class MarketFeed extends _$MarketFeed {
   void setPrice(String symbol, Decimal price) {
     final quote = state[symbol];
     if (quote == null) return;
+    _history.record(symbol, price);
     state = Map.unmodifiable({
       ...state,
       symbol: quote.next(price: price, at: _clock.now()),

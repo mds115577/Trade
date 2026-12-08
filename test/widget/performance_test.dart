@@ -7,6 +7,7 @@ import 'package:trading_app/features/holdings/presentation/widgets/holding_row.d
 import 'package:trading_app/features/market/presentation/widgets/market_row.dart';
 import 'package:trading_app/features/trading/domain/order.dart';
 import 'package:trading_app/features/trading/presentation/providers/portfolio_controller.dart';
+import 'package:trading_app/shared/widgets/price_chart.dart';
 import 'package:trading_app/shared/widgets/price_text.dart';
 
 import '../helpers/pump_app.dart';
@@ -48,6 +49,16 @@ void main() {
       },
     );
     expect(rebuilds, {'INFY': 1});
+
+    final chartRebuilds = await countRebuilds<PriceSparkline>(
+      (w) => w.symbol,
+      () async {
+        container.read(marketFeedProvider.notifier).tick(['SBIN']);
+        await tester.pump();
+        await tester.pump();
+      },
+    );
+    expect(chartRebuilds, {'SBIN': 1}, reason: 'other sparklines stay idle');
 
     final rowRebuilds = await countRebuilds<MarketRow>(
       (w) => w.stock.symbol,

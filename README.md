@@ -9,15 +9,21 @@ persists locally across restarts.
 > random-walk simulator. None of it is real exchange data, and nothing here is
 > investment advice.
 
-![Market screen on the iPhone 16 Pro simulator](docs/screenshots/market.png)
+<p>
+  <img src="docs/screenshots/market.png" alt="Market screen with live sparklines" width="300">
+  &nbsp;
+  <img src="docs/screenshots/ticket.png" alt="Order ticket with the live price chart" width="300">
+</p>
+
+*Real captures from the iPhone 16 Pro simulator (iOS 18.3).*
 
 ## Features
 
 | Area | What you can do |
 |---|---|
-| **Market** | All 10 stocks with LTP, absolute and % change versus the reference price, and a green/red flash on every tick. A feed status strip shows the mode, measured updates/s and advancers/decliners. A developer sheet switches the feed between Paused, Normal and Stress, and can step one batch manually while paused. |
+| **Market** | All 10 stocks with LTP, absolute and % change versus the reference price, a green/red flash on every tick, and a live **sparkline** of each stock's recent prices against a dashed reference line. A feed status strip shows the mode, measured updates/s and advancers/decliners. A developer sheet switches the feed between Paused, Normal and Stress, and can step one batch manually while paused. |
 | **Watchlists** | Multiple lists. Create, rename and delete them (delete asks for confirmation). Add stocks from a searchable picker limited to the 10 supported stocks, with duplicates rejected and explained. Reorder with a drag handle, swipe to remove (with Undo), and tap a row to trade. Lists, their order and the selected list all persist. |
-| **Order ticket** | Prefilled from any Market, Watchlist or Holding row. Buy/Sell toggle, live LTP, live estimated value, and available cash (Buy) or held quantity (Sell). Errors appear inline as you type, submit is disabled while invalid or processing, and duplicate submits are refused. |
+| **Order ticket** | Prefilled from any Market, Watchlist or Holding row. A live **price chart** of the stock since the app opened, with the reference price and session high/low. Buy/Sell toggle, live LTP, live estimated value, and available cash (Buy) or held quantity (Sell). Errors appear inline as you type, submit is disabled while invalid or processing, and duplicate submits are refused. |
 | **Confirmation** | Side, symbol, quantity, execution price, total, timestamp, order ID and the updated wallet balance. |
 | **Portfolio** | Summary of current value, total P&L (₹ and %), invested and cash. Holding rows show quantity, average cost, live LTP, current value and P&L (₹ and %). Sort by P&L (default, descending), symbol or current value. Tap a row to trade (it opens on Sell). An optional "Reset simulation" is in the overflow menu. |
 | **Orders** | Persisted history, newest first. BUY and SELL are distinguished by both a label and a colour. Tap an order to see its details. |
@@ -74,6 +80,14 @@ test/                       unit, provider and widget tests (see below)
   `StockQuote` instance, so their cells are not notified. A widget test uses
   `debugOnRebuildDirtyWidget` to confirm that one tick rebuilds exactly one
   `LiveQuoteCell` and no `MarketRow`.
+- **Charts without a chart library.** `MarketFeed` also keeps a capped
+  history (300 prices per stock, in memory only) and records it in the same
+  step that publishes a quote, so no tick is missed. `PriceSparkline` and
+  `PriceChart` watch only their own symbol's `quoteProvider`, read the
+  history, and draw it with one `CustomPainter` inside a `RepaintBoundary`.
+  A tick on one stock repaints only that stock's chart (covered by the
+  rebuild-scoping test). Decimal prices become `double` only as drawing
+  coordinates, never for money.
 - **Flash animation** is local to each cell: one `AnimationController`
   (disposed with the cell) drives only a `DecoratedBox` via `AnimatedBuilder`.
 - **Sorting and aggregates.** Sorting by P&L or current value legitimately
@@ -130,16 +144,17 @@ flutter run --dart-define=FEED_MODE=stress   # or: normal (default), paused
 flutter test
 ```
 
-**105 tests**, all passing locally on Flutter 3.47.0:
+**113 tests**, all passing locally on Flutter 3.47.0:
 
 | File | Covers |
 |---|---|
 | `test/core/money_test.dart` | Indian grouping, signs, Decimal exactness, quantity parser (empty/zero/negative/fractional/malformed/overflow), catalogue |
 | `test/market/market_feed_test.dart` | Change/%/direction, positive prices on the ₹0.05 grid within the band, one-symbol isolation, seeded determinism, batch sizes, selective notification, **stress ≥ 5 ticks/s per stock and ≥ 50/s overall** (fake time), feed survives navigation, timers stop on disposal |
+| `test/market/price_history_test.dart` | History order and eviction, `last` limit, read-only snapshots, feed seeds each stock and records only the symbols that tick, memory capped at 300 points after a 60 s stress run |
 | `test/watchlist/*` | Create/rename/delete (incl. deleting the selected list), add, duplicate rejection, same symbol across lists, remove, exact reorder, codec, restore after restart, rollback on write failure, corrupt data |
 | `test/trading/*` | Exact buy/sell values, wallet debit/credit, weighted average (4 dp half-up), partial sell keeps average, full sell removes the holding, insufficient funds/holdings without mutation, no short selling, **execution uses the latest quote at submit**, persistence failure → no success and no change, duplicate submit refused, restart, reset, codec |
 | `test/holdings/holdings_test.dart` | Invested/current/P&L/P&L%, zero-investment guard, aggregates equal row sums, the three sorts, P&L sort following price changes |
-| `test/widget/*` | Market shows 10 symbols; watchlist CRUD, picker, empty state, drag reorder, swipe + undo; ticket prefill, live LTP/estimate, inline validation, confirmation, failed save + retry, no-quote fallback; portfolio empty state, row fields, sort menu, partial and full sell; orders history; same LTP in two lists; navigating away and back; full app restart; corrupt-data recovery; read-failure retry; rebuild scoping; stress mode with all 10 rows and all 10 holdings |
+| `test/widget/*` | Market shows 10 symbols; watchlist CRUD, picker, empty state, drag reorder, swipe + undo; ticket prefill, live LTP/estimate, inline validation, confirmation, failed save + retry, no-quote fallback; portfolio empty state, row fields, sort menu, partial and full sell; orders history; same LTP in two lists; navigating away and back; full app restart; corrupt-data recovery; read-failure retry; rebuild scoping (one tick rebuilds one quote cell and one sparkline); sparklines and ticket chart follow ticks and show the right high/low; stress mode with all 10 rows and all 10 holdings |
 
 Widget tests run the real app (router, startup gate, theme) with an in-memory
 store, a seeded random source and a paused feed. The feed is then driven
@@ -163,8 +178,10 @@ Price model: each tick moves a stock by a whole number of ₹0.05 steps, up to
 in Stress), with mild mean reversion towards the reference price. Prices are
 clamped to ±10% of the reference price and stay ≥ ₹1.00. The reference
 ("previous close") price stays fixed for the session, so change and % change
-remain meaningful. Quotes are **not persisted**: every app launch starts a
-fresh session from the seeds below.
+remain meaningful. Quotes and chart history are **not persisted**: every
+app launch starts a fresh session from the seeds below. Charts therefore
+show "price since app opened": 300 points is about 30 s of Stress mode or
+about 11 min of Normal mode per stock.
 
 ### Mock starting prices (seeds, INR)
 
@@ -242,9 +259,9 @@ exchange.
 ## Verified so far, and known limitations
 
 - **Verified:** `dart format .` (no changes), `flutter analyze` (no issues),
-  and `flutter test` (105 passed) on macOS with Flutter 3.47.0. A debug build
+  and `flutter test` (113 passed) on macOS with Flutter 3.47.0. A debug build
   was compiled, installed and launched on the **iPhone 16 Pro simulator
-  (iOS 18.3)**, where it showed the live feed in the screenshot above.
+  (iOS 18.3)**, where it showed the live feed and charts in the screenshots above.
 - **Not verified:** physical iOS or Android devices, and the Android
   emulator. The Android project is standard `flutter create` output with no
   custom configuration.

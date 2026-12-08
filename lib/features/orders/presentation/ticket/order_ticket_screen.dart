@@ -10,6 +10,7 @@ import '../../../../core/constants/stock_catalogue.dart';
 import '../../../../core/money/money_formatter.dart';
 import '../../../../core/money/quantity_parser.dart';
 import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/price_chart.dart';
 import '../../../../shared/widgets/price_text.dart';
 import '../../../../shared/widgets/simulated_badge.dart';
 import '../../../../shared/widgets/stock_avatar.dart';
@@ -85,10 +86,11 @@ class _TicketBody extends StatelessWidget {
               _AvailabilityCard(args: args),
               const SizedBox(height: 16),
               _QuantityField(args: args),
+              // Order-level errors (e.g. insufficient balance) sit right under
+              // the quantity they refer to, so they stay above the fold.
+              _OrderErrorBanner(args: args),
               const SizedBox(height: 16),
               _EstimateCard(args: args),
-              const SizedBox(height: 12),
-              _OrderErrorBanner(args: args),
             ],
           ),
         ),
@@ -110,42 +112,48 @@ class _TicketHeader extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+        child: Column(
           children: [
-            StockAvatar(symbol: stock.symbol, size: 44),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    stock.symbol,
-                    key: const ValueKey('ticket-symbol'),
-                    style: theme.textTheme.titleLarge,
+            Row(
+              children: [
+                StockAvatar(symbol: stock.symbol, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        stock.symbol,
+                        key: const ValueKey('ticket-symbol'),
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      Text(
+                        stock.name,
+                        style: theme.textTheme.bodySmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
-                  Text(
-                    stock.name,
-                    style: theme.textTheme.bodySmall,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text('LTP (live)', style: theme.textTheme.labelSmall),
+                      LiveQuoteCell(
+                        symbol: stock.symbol,
+                        priceStyle: theme.textTheme.headlineSmall,
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text('LTP (live)', style: theme.textTheme.labelSmall),
-                  LiveQuoteCell(
-                    symbol: stock.symbol,
-                    priceStyle: theme.textTheme.headlineSmall,
-                  ),
-                ],
-              ),
-            ),
+            const SizedBox(height: 14),
+            PriceChart(symbol: stock.symbol),
           ],
         ),
       ),
@@ -397,7 +405,7 @@ class _OrderErrorBanner extends ConsumerWidget {
       ticketViewProvider(args.$1, args.$2).select((v) => v.orderError),
     );
     if (failure == null) return const SizedBox.shrink();
-    return Container(
+    final banner = Container(
       key: const ValueKey('ticket-error'),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -413,6 +421,7 @@ class _OrderErrorBanner extends ConsumerWidget {
         ],
       ),
     );
+    return Padding(padding: const EdgeInsets.only(top: 12), child: banner);
   }
 }
 

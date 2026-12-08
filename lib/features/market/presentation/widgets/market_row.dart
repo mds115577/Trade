@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../core/constants/stock_catalogue.dart';
+import '../../../../shared/widgets/price_chart.dart';
 import '../../../../shared/widgets/price_text.dart';
 import '../../../../shared/widgets/stock_avatar.dart';
 
 /// One market row. Static parts (symbol, name) never rebuild on ticks; only
-/// the embedded [LiveQuoteCell] listens to this symbol's quote.
+/// the embedded [PriceSparkline] and [LiveQuoteCell] listen to this symbol's
+/// quote.
 class MarketRow extends StatelessWidget {
   const MarketRow({super.key, required this.stock, this.onTap});
 
@@ -49,8 +51,10 @@ class MarketRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              // Name and quote share the row equally; the quote is pinned to
-              // the right edge so prices line up across rows.
+              PriceSparkline(symbol: stock.symbol),
+              const SizedBox(width: 10),
+              // Name and quote share the remaining width equally; the quote is
+              // pinned to the right edge so prices line up across rows.
               Expanded(
                 child: Align(
                   alignment: Alignment.centerRight,
