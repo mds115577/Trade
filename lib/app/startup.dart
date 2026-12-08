@@ -59,7 +59,12 @@ class StartupGate extends ConsumerWidget {
           message: phase is AppFailure
               ? phase.message
               : 'Something went wrong while starting the app.',
-          onRetry: step.retry,
+          // Retry every step that is not ready, not just the first one.
+          onRetry: () {
+            for (final other in steps) {
+              if (other.phase != _ready) other.retry();
+            }
+          },
           onReset: corrupt && step.storageKey != null
               ? () => _reset(ref, step.storageKey!, step.retry)
               : null,

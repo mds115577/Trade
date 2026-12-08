@@ -49,7 +49,14 @@ class MarketRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(child: LiveQuoteCell(symbol: stock.symbol)),
+              // Name and quote share the row equally; the quote is pinned to
+              // the right edge so prices line up across rows.
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: LiveQuoteCell(symbol: stock.symbol),
+                ),
+              ),
             ],
           ),
         ),

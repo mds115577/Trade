@@ -163,4 +163,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Unknown stock'), findsOneWidget);
   });
+
+  testWidgets('missing quote shows a safe fallback and blocks the order', (
+    tester,
+  ) async {
+    final container = await pumpApp(tester);
+    await openTicketFromMarket(tester, 'HDFCBANK');
+    await enterQuantity(tester, '1');
+    container.read(marketFeedProvider.notifier).removeQuote('HDFCBANK');
+    await tester.pumpAndSettle();
+
+    expect(textOf(tester, 'ltp-HDFCBANK'), '—');
+    expect(
+      find.text('Latest price is temporarily unavailable. Please try again.'),
+      findsOneWidget,
+    );
+    expect(
+      tester
+          .widget<FilledButton>(find.byKey(const ValueKey('submit-order')))
+          .onPressed,
+      isNull,
+    );
+  });
 }

@@ -69,7 +69,12 @@ class WatchlistRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(child: LiveQuoteCell(symbol: symbol)),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: LiveQuoteCell(symbol: symbol),
+                ),
+              ),
             ],
           ),
         ),
