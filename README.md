@@ -108,6 +108,16 @@ annotated provider:
 dart run build_runner build --delete-conflicting-outputs
 ```
 
+The app is named **021 Trading** on both platforms. Its launcher icon is
+drawn in code by `tool/icon/render_icon_test.dart`; the generated platform
+icons are committed. To change the icon, edit that file and run:
+
+```bash
+flutter test tool/icon/render_icon_test.dart   # writes assets/icon/*.png
+dart run flutter_launcher_icons                # writes iOS + Android icons
+git checkout ios/Runner.xcodeproj/project.pbxproj  # undo a known tool bug
+```
+
 To start in a particular feed mode, pass a compile-time flag:
 
 ```bash
