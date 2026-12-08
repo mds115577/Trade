@@ -49,7 +49,7 @@ class MarketRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              LiveQuoteCell(symbol: stock.symbol),
+              Flexible(child: LiveQuoteCell(symbol: stock.symbol)),
             ],
           ),
         ),

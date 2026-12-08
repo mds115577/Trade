@@ -134,15 +134,17 @@ class _TicketHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text('LTP (live)', style: theme.textTheme.labelSmall),
-                LiveQuoteCell(
-                  symbol: stock.symbol,
-                  priceStyle: theme.textTheme.headlineSmall,
-                ),
-              ],
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('LTP (live)', style: theme.textTheme.labelSmall),
+                  LiveQuoteCell(
+                    symbol: stock.symbol,
+                    priceStyle: theme.textTheme.headlineSmall,
+                  ),
+                ],
+              ),
             ),
           ],
         ),

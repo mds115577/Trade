@@ -30,30 +30,38 @@ class LiveQuoteCell extends ConsumerWidget {
       fontFeatures: AppTheme.tabular,
       fontWeight: FontWeight.w700,
     );
-    return Column(
-      crossAxisAlignment: alignment,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        PriceFlash(
-          symbol: symbol,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            child: Text(
-              quote == null ? '—' : MoneyFormatter.price(quote.lastPrice),
-              key: ValueKey('ltp-$symbol'),
-              style: style,
-              semanticsLabel: quote == null
-                  ? 'Price unavailable'
-                  : 'Last traded price ${MoneyFormatter.inr(quote.lastPrice)}',
+    // Scales down instead of overflowing when a large move or system text
+    // scaling makes the numbers wider than the space the row allows.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: alignment == CrossAxisAlignment.start
+          ? Alignment.centerLeft
+          : Alignment.centerRight,
+      child: Column(
+        crossAxisAlignment: alignment,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          PriceFlash(
+            symbol: symbol,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Text(
+                quote == null ? '—' : MoneyFormatter.price(quote.lastPrice),
+                key: ValueKey('ltp-$symbol'),
+                style: style,
+                semanticsLabel: quote == null
+                    ? 'Price unavailable'
+                    : 'Last traded price ${MoneyFormatter.inr(quote.lastPrice)}',
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 2),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 6),
-          child: QuoteChangeText(quote: quote),
-        ),
-      ],
+          const SizedBox(height: 2),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: QuoteChangeText(quote: quote),
+          ),
+        ],
+      ),
     );
   }
 }
