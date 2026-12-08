@@ -5,7 +5,7 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../features/holdings/presentation/portfolio_screen.dart';
 import '../features/market/presentation/market_screen.dart';
 import '../features/orders/presentation/orders_screen.dart';
-import '../features/watchlist/presentation/watchlists_screen.dart';
+import '../features/watchlist/presentation/screens/watchlists_screen.dart';
 import '../shared/widgets/app_scaffold.dart';
 
 part 'router.g.dart';

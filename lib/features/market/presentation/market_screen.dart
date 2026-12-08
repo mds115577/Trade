@@ -19,7 +19,15 @@ class MarketScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Row(
           mainAxisSize: MainAxisSize.min,
-          children: [Text('Market'), SizedBox(width: 10), SimulatedBadge()],
+          children: [
+            Flexible(child: Text('Market', overflow: TextOverflow.ellipsis)),
+            SizedBox(width: 10),
+            // Scales down rather than overflowing on narrow screens or with
+            // large system text.
+            Flexible(
+              child: FittedBox(fit: BoxFit.scaleDown, child: SimulatedBadge()),
+            ),
+          ],
         ),
         actions: const [FeedSettingsButton(), SizedBox(width: 4)],
       ),

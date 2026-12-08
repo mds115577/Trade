@@ -219,7 +219,7 @@ final class MarketFeedProvider extends $NotifierProvider<MarketFeed, QuoteMap> {
   }
 }
 
-String _$marketFeedHash() => r'50892d55040bbf633b6f5f9eec1643a46371bc14';
+String _$marketFeedHash() => r'78b5c10dad2e9c20547c509943550c5e7364745f';
 
 /// The single, app-wide source of truth for quotes.
 ///
